@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chain Reaction - Multiplayer Strategy Game</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html {
+            font-size: clamp(12px, 2.5vw, 16px);
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: white;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: min(95vw, 1200px);
+            padding: clamp(10px, 3vw, 20px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: clamp(15px, 4vw, 30px);
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.5rem, 6vw, 3rem);
+            margin-bottom: clamp(5px, 2vw, 10px);
+            text-transform: uppercase;
+            letter-spacing: clamp(2px, 1vw, 4px);
+            background: linear-gradient(90deg, #00f260, #0575e6, #00f260);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shine 3s linear infinite;
+            text-shadow: 0 0 30px rgba(0, 242, 96, 0.3);
+            text-align: center;
+            line-height: 1.2;
+            padding: 0 10px;
+        }
+
+        @keyframes shine {
+            to { background-position: 200% center; }
+        }
+
+        .menu-screen, .game-screen, .color-select-screen {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: clamp(15px, 4vw, 30px);
+        }
+
+        .game-screen, .color-select-screen {
+            display: none;
+        }
+
+        .menu-section {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: clamp(15px, 4vw, 20px);
+            padding: clamp(20px, 5vw, 30px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: min(600px, 95vw);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .menu-section:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .section-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.1rem, 4vw, 1.5rem);
+            margin-bottom: clamp(15px, 4vw, 20px);
+            text-align: center;
+            color: #00d4ff;
+            text-transform: uppercase;
+            letter-spacing: clamp(1px, 0.5vw, 2px);
+            line-height: 1.3;
+        }
+
+        .mode-buttons, .player-buttons, .difficulty-buttons {
+            display: grid;
+            gap: clamp(10px, 3vw, 15px);
+            width: 100%;
+        }
+
+        .mode-buttons {
+            grid-template-columns: 1fr;
+        }
+
+        .player-buttons {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        @media (max-width: 480px) {
+            .player-buttons {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 8px;
+            }
+        }
+
+        .difficulty-buttons {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        button {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: clamp(0.9rem, 3vw, 1.1rem);
+            font-weight: 700;
+            padding: clamp(12px, 3vw, 15px) clamp(10px, 3vw, 20px);
+            border: none;
+            border-radius: clamp(10px, 3vw, 12px);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: clamp(0.5px, 0.3vw, 1px);
+            position: relative;
+            overflow: hidden;
+            min-height: 44px;
+            line-height: 1.2;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        button:hover::before {
+            left: 100%;
+        }
+
+        .mode-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .mode-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            box-shadow: 0 0 20px rgba(245, 87, 108, 0.6);
+        }
+
+        .player-btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: #0f0c29;
+            font-size: clamp(1.1rem, 4vw, 1.3rem);
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+
+        .player-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 20px rgba(79, 172, 254, 0.5);
+        }
+
+        .player-btn.active {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            box-shadow: 0 0 20px rgba(250, 112, 154, 0.6);
+        }
+
+        .difficulty-btn {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            color: #0f0c29;
+        }
+
+        .difficulty-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .difficulty-btn.active {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            box-shadow: 0 0 20px rgba(255, 154, 158, 0.6);
+        }
+
+        .start-btn, .continue-btn {
+            background: linear-gradient(135deg, #00f260 0%, #0575e6 100%);
+            color: white;
+            font-size: clamp(1.2rem, 4vw, 1.5rem);
+            padding: clamp(15px, 4vw, 20px) clamp(30px, 8vw, 60px);
+            margin-top: clamp(10px, 3vw, 20px);
+            border-radius: 50px;
+            box-shadow: 0 10px 30px rgba(0, 242, 96, 0.3);
+            width: 100%;
+            max-width: min(400px, 90vw);
+        }
+
+        .start-btn:hover, .continue-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 15px 40px rgba(0, 242, 96, 0.5);
+        }
+
+        .start-btn:disabled, .continue-btn:disabled {
+            background: #444;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+            opacity: 0.6;
+        }
+
+        .back-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            margin-top: 10px;
+        }
+
+        /* Color Selection Styles */
+        .color-selection-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+            max-width: min(600px, 95vw);
+        }
+
+        .player-color-select {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: clamp(15px, 4vw, 20px);
+            padding: clamp(15px, 4vw, 25px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .player-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1rem, 3.5vw, 1.3rem);
+            color: #00d4ff;
+            text-align: center;
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: clamp(8px, 2vw, 12px);
+        }
+
+        @media (max-width: 400px) {
+            .color-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .color-option {
+            aspect-ratio: 1;
+            border-radius: 12px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .color-option.selected {
+            border-color: white;
+            box-shadow: 0 0 20px currentColor;
+            transform: scale(1.15);
+        }
+
+        .color-option.taken {
+            opacity: 0.3;
+            cursor: not-allowed;
+            transform: scale(0.9);
+        }
+
+        .color-option.taken::after {
+            content: '✓';
+            position: absolute;
+            font-size: 1.5rem;
+            color: white;
+            text-shadow: 0 0 5px black;
+        }
+
+        .check-mark {
+            color: white;
+            font-size: 1.5rem;
+            text-shadow: 0 0 10px rgba(0,0,0,0.8);
+            font-weight: bold;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: min(800px, 95vw);
+            margin-bottom: clamp(10px, 3vw, 20px);
+            flex-wrap: wrap;
+            gap: clamp(10px, 3vw, 20px);
+        }
+
+        @media (max-width: 600px) {
+            .game-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+
+        .turn-indicator {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1rem, 3.5vw, 1.5rem);
+            padding: clamp(10px, 3vw, 15px) clamp(15px, 4vw, 30px);
+            border-radius: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid;
+            transition: all 0.3s ease;
+            text-align: center;
+            flex: 1;
+            min-width: min(200px, 90vw);
+            line-height: 1.3;
+            word-wrap: break-word;
+        }
+
+        .game-info {
+            display: flex;
+            gap: clamp(10px, 3vw, 20px);
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .reset-btn, .menu-return-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            padding: clamp(10px, 3vw, 12px) clamp(15px, 4vw, 25px);
+            font-size: clamp(0.85rem, 3vw, 1rem);
+            flex: 1;
+            min-width: min(120px, 40vw);
+            white-space: nowrap;
+        }
+
+        .grid-container {
+            display: grid;
+            gap: clamp(2px, 1vw, 4px);
+            background: rgba(255, 255, 255, 0.1);
+            padding: clamp(8px, 2vw, 15px);
+            border-radius: clamp(15px, 4vw, 20px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            position: relative;
+            width: fit-content;
+            max-width: 95vw;
+            overflow: auto;
+        }
+
+        .cell {
+            width: clamp(35px, 8vw, 60px);
+            height: clamp(35px, 8vw, 60px);
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: clamp(8px, 2vw, 10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            border: 2px solid transparent;
+        }
+
+        .cell:hover:not(.disabled) {
+            transform: scale(1.05);
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+        }
+
+        .cell.disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .atom {
+            width: clamp(12px, 3vw, 20px);
+            height: clamp(12px, 3vw, 20px);
+            border-radius: 50%;
+            position: absolute;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        .atom:nth-child(1) { top: 20%; left: 20%; }
+        .atom:nth-child(2) { top: 20%; right: 20%; }
+        .atom:nth-child(3) { bottom: 20%; left: 20%; }
+        .atom:nth-child(4) { bottom: 20%; right: 20%; }
+
+        .exploding {
+            animation: explode 0.5s ease-out;
+        }
+
+        @keyframes explode {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.5); opacity: 0.5; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        .winner-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            padding: clamp(20px, 5vw, 50px);
+        }
+
+        .winner-content {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            padding: clamp(30px, 8vw, 50px);
+            border-radius: clamp(20px, 5vw, 30px);
+            text-align: center;
+            border: 3px solid gold;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.5);
+            animation: popIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            width: 100%;
+            max-width: min(500px, 90vw);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .winner-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.8rem, 7vw, 3rem);
+            margin-bottom: clamp(15px, 4vw, 20px);
+            text-transform: uppercase;
+            letter-spacing: clamp(1px, 0.5vw, 3px);
+            line-height: 1.2;
+            word-wrap: break-word;
+        }
+
+        .player-colors {
+            display: flex;
+            gap: clamp(5px, 2vw, 10px);
+            margin-top: clamp(15px, 4vw, 20px);
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 95vw;
+        }
+
+        .color-dot {
+            width: clamp(20px, 5vw, 30px);
+            height: clamp(20px, 5vw, 30px);
+            border-radius: 50%;
+            border: clamp(2px, 0.5vw, 3px) solid white;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            flex-shrink: 0;
+        }
+
+        .stats {
+            display: flex;
+            gap: clamp(10px, 3vw, 20px);
+            margin-top: clamp(15px, 4vw, 20px);
+            font-size: clamp(1rem, 3vw, 1.2rem);
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .stat-box {
+            background: rgba(255,255,255,0.1);
+            padding: clamp(8px, 2vw, 10px) clamp(15px, 4vw, 20px);
+            border-radius: 10px;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 380px) {
+            .mode-buttons, .difficulty-buttons {
+                grid-template-columns: 1fr;
+            }
+            
+            .player-buttons {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            
+            .game-info {
+                flex-direction: column;
+                width: 100%;
+            }
+            
+            .reset-btn, .menu-return-btn {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 320px) {
+            html {
+                font-size: 11px;
+            }
+        }
+
+        .cell, button {
+            -webkit-user-select: none;
+            user-select: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>⚛️ Chain Reaction ⚛️</h1>
+        
+        <!-- Menu Screen -->
+        <div class="menu-screen" id="menuScreen">
+            <div class="menu-section">
+                <div class="section-title">Select Game Mode</div>
+                <div class="mode-buttons">
+                    <button class="mode-btn active" onclick="selectMode('1vbot')">👤 1 Player vs Bot</button>
+                    <button class="mode-btn" onclick="selectMode('pvp')">👥 Multiplayer (2-8)</button>
+                </div>
+            </div>
+
+            <div class="menu-section" id="difficultySection">
+                <div class="section-title">Bot Difficulty</div>
+                <div class="difficulty-buttons">
+                    <button class="difficulty-btn" onclick="selectDifficulty('easy')">Easy</button>
+                    <button class="difficulty-btn active" onclick="selectDifficulty('normal')">Normal</button>
+                    <button class="difficulty-btn" onclick="selectDifficulty('hard')">Hard</button>
+                </div>
+            </div>
+
+            <div class="menu-section" id="playerCountSection" style="display: none;">
+                <div class="section-title">Number of Players</div>
+                <div class="player-buttons">
+                    <button class="player-btn" onclick="selectPlayers(2)">2</button>
+                    <button class="player-btn" onclick="selectPlayers(3)">3</button>
+                    <button class="player-btn" onclick="selectPlayers(4)">4</button>
+                    <button class="player-btn" onclick="selectPlayers(5)">5</button>
+                    <button class="player-btn" onclick="selectPlayers(6)">6</button>
+                    <button class="player-btn" onclick="selectPlayers(7)">7</button>
+                    <button class="player-btn" onclick="selectPlayers(8)">8</button>
+                </div>
+            </div>
+
+            <button class="start-btn" id="startBtn" onclick="proceedToColorSelection()" disabled>Continue</button>
+        </div>
+
+        <!-- Color Selection Screen -->
+        <div class="color-select-screen" id="colorSelectScreen">
+            <div class="section-title">Choose Your Colors</div>
+            <div class="color-selection-container" id="colorSelectionContainer">
+                <!-- Dynamically generated -->
+            </div>
+            <button class="continue-btn" id="continueBtn" onclick="startGame()" disabled>Start Game</button>
+            <button class="back-btn" onclick="backToMenu()">← Back</button>
+        </div>
+
+        <!-- Game Screen -->
+        <div class="game-screen" id="gameScreen">
+            <div class="game-header">
+                <div class="turn-indicator" id="turnIndicator">Player 1's Turn</div>
+                <div class="game-info">
+                    <button class="reset-btn" onclick="resetGame()">🔄 Reset</button>
+                    <button class="menu-return-btn" onclick="returnToMenu()">📋 Menu</button>
+                </div>
+            </div>
+            
+            <div class="grid-container" id="gridContainer"></div>
+            
+            <div class="player-colors" id="playerColors"></div>
+        </div>
+
+        <!-- Winner Modal -->
+        <div class="winner-modal" id="winnerModal">
+            <div class="winner-content">
+                <div class="winner-text" id="winnerText">Player 1 Wins!</div>
+                <div class="stats" id="winnerStats"></div>
+                <button class="start-btn" onclick="closeWinnerModal()" style="margin-top: 30px;">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const AVAILABLE_COLORS = [
+            { hex: '#FF006E', name: 'Pink' },
+            { hex: '#FB5607', name: 'Orange' },
+            { hex: '#FFBE0B', name: 'Yellow' },
+            { hex: '#8338EC', name: 'Purple' },
+            { hex: '#3A86FF', name: 'Blue' },
+            { hex: '#06FFB4', name: 'Cyan' },
+            { hex: '#FF4365', name: 'Red' },
+            { hex: '#72FF00', name: 'Green' },
+            { hex: '#FF9F1C', name: 'Amber' },
+            { hex: '#C77DFF', name: 'Lavender' },
+            { hex: '#00F5FF', name: 'Aqua' },
+            { hex: '#FF006E', name: 'Hot Pink' }
+        ];
+
+        const GRID_ROWS = 9;
+        const GRID_COLS = 6;
+
+        let gameMode = '1vbot';
+        let numPlayers = 2;
+        let difficulty = 'normal';
+        let currentPlayer = 0;
+        let grid = [];
+        let players = [];
+        let gameActive = false;
+        let isProcessing = false;
+        let botThinking = false;
+        let selectedColors = [];
+
+        function selectMode(mode) {
+            gameMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            const diffSection = document.getElementById('difficultySection');
+            const playerSection = document.getElementById('playerCountSection');
+            
+            if (mode === '1vbot') {
+                diffSection.style.display = 'block';
+                playerSection.style.display = 'none';
+                numPlayers = 2;
+            } else {
+                diffSection.style.display = 'none';
+                playerSection.style.display = 'block';
+                numPlayers = 0;
+            }
+            checkCanProceed();
+        }
+
+        function selectPlayers(count) {
+            numPlayers = count;
+            document.querySelectorAll('.player-btn').forEach((btn, idx) => {
+                btn.classList.toggle('active', idx === count - 2);
+            });
+            checkCanProceed();
+        }
+
+        function selectDifficulty(diff) {
+            difficulty = diff;
+            document.querySelectorAll('.difficulty-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        function checkCanProceed() {
+            const canProceed = gameMode === '1vbot' || numPlayers >= 2;
+            document.getElementById('startBtn').disabled = !canProceed;
+        }
+
+        function proceedToColorSelection() {
+            document.getElementById('menuScreen').style.display = 'none';
+            document.getElementById('colorSelectScreen').style.display = 'flex';
+            generateColorSelection();
+        }
+
+        function generateColorSelection() {
+            const container = document.getElementById('colorSelectionContainer');
+            container.innerHTML = '';
+            selectedColors = new Array(numPlayers).fill(null);
+            
+            for (let i = 0; i < numPlayers; i++) {
+                const playerDiv = document.createElement('div');
+                playerDiv.className = 'player-color-select';
+                
+                const isBot = gameMode === '1vbot' && i === 1;
+                const label = document.createElement('div');
+                label.className = 'player-label';
+                label.textContent = isBot ? 'Bot Color' : `Player ${i + 1} Color`;
+                playerDiv.appendChild(label);
+                
+                const colorGrid = document.createElement('div');
+                colorGrid.className = 'color-grid';
+                
+                AVAILABLE_COLORS.forEach((color, idx) => {
+                    const colorOption = document.createElement('div');
+                    colorOption.className = 'color-option';
+                    colorOption.style.backgroundColor = color.hex;
+                    colorOption.dataset.color = color.hex;
+                    colorOption.dataset.player = i;
+                    colorOption.onclick = () => selectColor(i, color.hex, colorOption);
+                    
+                    // Check if color is taken by another player
+                    if (selectedColors.includes(color.hex) && selectedColors.indexOf(color.hex) !== i) {
+                        colorOption.classList.add('taken');
+                    }
+                    
+                    colorGrid.appendChild(colorOption);
+                });
+                
+                playerDiv.appendChild(colorGrid);
+                container.appendChild(playerDiv);
+            }
+            
+            updateContinueButton();
+        }
+
+        function selectColor(playerIndex, colorHex, element) {
+            // Remove previous selection for this player
+            const prevColor = selectedColors[playerIndex];
+            if (prevColor) {
+                document.querySelectorAll(`.color-option[data-player="${playerIndex}"]`).forEach(el => {
+                    el.classList.remove('selected');
+                    el.innerHTML = '';
+                });
+            }
+            
+            // Check if color is already taken by another player
+            const takenBy = selectedColors.indexOf(colorHex);
+            if (takenBy !== -1 && takenBy !== playerIndex) {
+                return; // Color already taken
+            }
+            
+            // Set new color
+            selectedColors[playerIndex] = colorHex;
+            element.classList.add('selected');
+            element.innerHTML = '<span class="check-mark">✓</span>';
+            
+            // Update all grids to show taken status
+            updateColorGrids();
+            updateContinueButton();
+        }
+
+        function updateColorGrids() {
+            document.querySelectorAll('.color-option').forEach(option => {
+                const color = option.dataset.color;
+                const takenBy = selectedColors.indexOf(color);
+                
+                option.classList.remove('taken');
+                if (takenBy !== -1 && takenBy !== parseInt(option.dataset.player)) {
+                    option.classList.add('taken');
+                }
+            });
+        }
+
+        function updateContinueButton() {
+            const allSelected = selectedColors.every(color => color !== null);
+            document.getElementById('continueBtn').disabled = !allSelected;
+        }
+
+        function backToMenu() {
+            document.getElementById('colorSelectScreen').style.display = 'none';
+            document.getElementById('menuScreen').style.display = 'flex';
+            selectedColors = [];
+        }
+
+        function startGame() {
+            document.getElementById('colorSelectScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'flex';
+            
+            initializeGame();
+        }
+
+        function initializeGame() {
+            players = [];
+            for (let i = 0; i < numPlayers; i++) {
+                players.push({
+                    id: i,
+                    color: selectedColors[i],
+                    atoms: 0,
+                    alive: true,
+                    isBot: gameMode === '1vbot' && i === 1
+                });
+            }
+            
+            currentPlayer = 0;
+            gameActive = true;
+            isProcessing = false;
+            botThinking = false;
+            
+            createGrid();
+            updatePlayerColors();
+            updateTurnIndicator();
+            
+            if (players[currentPlayer].isBot) {
+                setTimeout(botMove, 1000);
+            }
+        }
+
+        function createGrid() {
+            const container = document.getElementById('gridContainer');
+            container.innerHTML = '';
+            container.style.gridTemplateColumns = `repeat(${GRID_COLS}, 1fr)`;
+            
+            grid = [];
+            for (let row = 0; row < GRID_ROWS; row++) {
+                grid[row] = [];
+                for (let col = 0; col < GRID_COLS; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    cell.onclick = () => handleCellClick(row, col);
+                    container.appendChild(cell);
+                    grid[row][col] = {
+                        element: cell,
+                        atoms: 0,
+                        player: -1
+                    };
+                }
+            }
+        }
+
+        function updatePlayerColors() {
+            const container = document.getElementById('playerColors');
+            container.innerHTML = '';
+            players.forEach((player, idx) => {
+                const dot = document.createElement('div');
+                dot.className = 'color-dot';
+                dot.style.backgroundColor = player.color;
+                dot.style.opacity = player.alive ? '1' : '0.3';
+                dot.title = `${player.isBot ? 'Bot' : 'Player ' + (idx + 1)}`;
+                container.appendChild(dot);
+            });
+        }
+
+        function updateTurnIndicator() {
+            const indicator = document.getElementById('turnIndicator');
+            const player = players[currentPlayer];
+            indicator.textContent = player.isBot ? 'Bot Thinking...' : `Player ${currentPlayer + 1}'s Turn`;
+            indicator.style.borderColor = player.color;
+            indicator.style.color = player.color;
+            indicator.style.boxShadow = `0 0 20px ${player.color}40`;
+        }
+
+        function handleCellClick(row, col) {
+            if (!gameActive || isProcessing || botThinking) return;
+            if (players[currentPlayer].isBot) return;
+            
+            const cell = grid[row][col];
+            if (cell.player !== -1 && cell.player !== currentPlayer) return;
+            
+            makeMove(row, col);
+        }
+
+        function makeMove(row, col) {
+            isProcessing = true;
+            addAtom(row, col, currentPlayer);
+            
+            setTimeout(() => {
+                checkWinCondition();
+                if (gameActive) {
+                    nextTurn();
+                }
+                isProcessing = false;
+            }, 300);
+        }
+
+        function addAtom(row, col, player) {
+            const cell = grid[row][col];
+            cell.atoms++;
+            cell.player = player;
+            renderCell(row, col);
+            
+            const criticalMass = getCriticalMass(row, col);
+            if (cell.atoms >= criticalMass) {
+                explode(row, col, player);
+            }
+        }
+
+        function getCriticalMass(row, col) {
+            let mass = 4;
+            if (row === 0 || row === GRID_ROWS - 1) mass--;
+            if (col === 0 || col === GRID_COLS - 1) mass--;
+            return mass;
+        }
+
+        function explode(row, col, player) {
+            const cell = grid[row][col];
+            cell.atoms = 0;
+            cell.player = -1;
+            renderCell(row, col);
+            
+            const directions = [[0,1], [0,-1], [1,0], [-1,0]];
+            const explosions = [];
+            
+            directions.forEach(([dr, dc]) => {
+                const newRow = row + dr;
+                const newCol = col + dc;
+                if (newRow >= 0 && newRow < GRID_ROWS && newCol >= 0 && newCol < GRID_COLS) {
+                    explosions.push([newRow, newCol]);
+                }
+            });
+            
+            explosions.forEach(([r, c], idx) => {
+                setTimeout(() => {
+                    addAtom(r, c, player);
+                }, idx * 50);
+            });
+        }
+
+        function renderCell(row, col) {
+            const cell = grid[row][col];
+            cell.element.innerHTML = '';
+            cell.element.style.borderColor = cell.player !== -1 ? players[cell.player].color : 'transparent';
+            
+            for (let i = 0; i < cell.atoms; i++) {
+                const atom = document.createElement('div');
+                atom.className = 'atom';
+                atom.style.backgroundColor = players[cell.player].color;
+                atom.style.color = players[cell.player].color;
+                cell.element.appendChild(atom);
+            }
+        }
+
+        function nextTurn() {
+            do {
+                currentPlayer = (currentPlayer + 1) % numPlayers;
+            } while (!players[currentPlayer].alive);
+            
+            updateTurnIndicator();
+            
+            if (players[currentPlayer].isBot && gameActive) {
+                botThinking = true;
+                setTimeout(botMove, 800);
+            }
+        }
+
+        function botMove() {
+            if (!gameActive) return;
+            
+            const moves = getValidMoves();
+            if (moves.length === 0) return;
+            
+            let selectedMove;
+            
+            switch(difficulty) {
+                case 'easy':
+                    selectedMove = moves[Math.floor(Math.random() * moves.length)];
+                    break;
+                case 'normal':
+                    selectedMove = getBestMove(moves, 2);
+                    break;
+                case 'hard':
+                    selectedMove = getBestMove(moves, 4);
+                    break;
+            }
+            
+            botThinking = false;
+            makeMove(selectedMove.row, selectedMove.col);
+        }
+
+        function getValidMoves() {
+            const moves = [];
+            for (let row = 0; row < GRID_ROWS; row++) {
+                for (let col = 0; col < GRID_COLS; col++) {
+                    const cell = grid[row][col];
+                    if (cell.player === -1 || cell.player === currentPlayer) {
+                        moves.push({row, col, score: evaluateMove(row, col)});
+                    }
+                }
+            }
+            return moves;
+        }
+
+        function evaluateMove(row, col) {
+            let score = 0;
+            const cell = grid[row][col];
+            const criticalMass = getCriticalMass(row, col);
+            
+            if (cell.atoms === criticalMass - 1) score += 10;
+            else if (cell.atoms > 0) score += 5;
+            
+            if ((row === 0 || row === GRID_ROWS - 1) && (col === 0 || col === GRID_COLS - 1)) score += 3;
+            else if (row === 0 || row === GRID_ROWS - 1 || col === 0 || col === GRID_COLS - 1) score += 1;
+            
+            const directions = [[0,1], [0,-1], [1,0], [-1,0]];
+            directions.forEach(([dr, dc]) => {
+                const nr = row + dr, nc = col + dc;
+                if (nr >= 0 && nr < GRID_ROWS && nc >= 0 && nc < GRID_COLS) {
+                    const neighbor = grid[nr][nc];
+                    if (neighbor.player !== -1 && neighbor.player !== currentPlayer) {
+                        if (neighbor.atoms >= getCriticalMass(nr, nc) - 1) score -= 5;
+                    }
+                }
+            });
+            
+            return score;
+        }
+
+        function getBestMove(moves, depth) {
+            let bestMove = moves[0];
+            let bestScore = -Infinity;
+            
+            moves.forEach(move => {
+                let score = move.score;
+                
+                const cell = grid[move.row][move.col];
+                if (cell.atoms + 1 >= getCriticalMass(move.row, move.col)) {
+                    score += 15;
+                }
+                
+                score += Math.random() * 3;
+                
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMove = move;
+                }
+            });
+            
+            return bestMove;
+        }
+
+        function checkWinCondition() {
+            const alivePlayers = players.filter(p => {
+                let hasAtoms = false;
+                for (let row = 0; row < GRID_ROWS; row++) {
+                    for (let col = 0; col < GRID_COLS; col++) {
+                        if (grid[row][col].player === p.id) {
+                            hasAtoms = true;
+                            break;
+                        }
+                    }
+                    if (hasAtoms) break;
+                }
+                
+                let totalAtoms = 0;
+                for (let row = 0; row < GRID_ROWS; row++) {
+                    for (let col = 0; col < GRID_COLS; col++) {
+                        totalAtoms += grid[row][col].atoms;
+                    }
+                }
+                
+                if (totalAtoms < numPlayers * 2) return true;
+                
+                p.alive = hasAtoms || totalAtoms < numPlayers * 2;
+                return p.alive;
+            });
+            
+            if (alivePlayers.length === 1) {
+                endGame(alivePlayers[0]);
+            } else if (alivePlayers.length === 0) {
+                endGame(players[currentPlayer]);
+            }
+            
+            updatePlayerColors();
+        }
+
+        function endGame(winner) {
+            gameActive = false;
+            const modal = document.getElementById('winnerModal');
+            const text = document.getElementById('winnerText');
+            const stats = document.getElementById('winnerStats');
+            
+            text.textContent = winner.isBot ? 'Bot Wins!' : `Player ${winner.id + 1} Wins!`;
+            text.style.color = winner.color;
+            
+            let totalAtoms = 0;
+            for (let row = 0; row < GRID_ROWS; row++) {
+                for (let col = 0; col < GRID_COLS; col++) {
+                    totalAtoms += grid[row][col].atoms;
+                }
+            }
+            
+            stats.innerHTML = `
+                <div class="stat-box">Total Atoms: ${totalAtoms}</div>
+                <div class="stat-box">Moves Made: ${countMoves()}</div>
+            `;
+            
+            modal.style.display = 'flex';
+        }
+
+        function countMoves() {
+            let moves = 0;
+            for (let row = 0; row < GRID_ROWS; row++) {
+                for (let col = 0; col < GRID_COLS; col++) {
+                    moves += grid[row][col].atoms;
+                }
+            }
+            return moves;
+        }
+
+        function closeWinnerModal() {
+            document.getElementById('winnerModal').style.display = 'none';
+            resetGame();
+        }
+
+        function resetGame() {
+            initializeGame();
+        }
+
+        function returnToMenu() {
+            document.getElementById('gameScreen').style.display = 'none';
+            document.getElementById('menuScreen').style.display = 'flex';
+            document.getElementById('winnerModal').style.display = 'none';
+            
+            numPlayers = gameMode === '1vbot' ? 2 : 0;
+            selectedColors = [];
+            document.querySelectorAll('.player-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('startBtn').disabled = true;
+        }
+
+        document.addEventListener('contextmenu', e => {
+            if (e.target.closest('.grid-container')) e.preventDefault();
+        });
+
+        let resizeTimeout;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(() => {
+                if (gameActive) {
+                    for (let row = 0; row < GRID_ROWS; row++) {
+                        for (let col = 0; col < GRID_COLS; col++) {
+                            renderCell(row, col);
+                        }
+                    }
+                }
+            }, 250);
+        });
+    </script>
+</body>
+</html>
